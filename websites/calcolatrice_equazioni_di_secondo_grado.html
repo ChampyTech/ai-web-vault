@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calcolatrice Avanzata Equazioni di Secondo Grado</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.11), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.13), transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08), transparent 45%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body.light-theme {
+      color-scheme: light;
+      background-color: #f4f7fb;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(8, 145, 178, 0.09), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(79, 70, 229, 0.09), transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(5, 150, 105, 0.07), transparent 45%);
+      color: #0f172a;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Styling per range sliders */
+    input[type="range"].custom-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].custom-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"].custom-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #67e8f9;
+    }
+
+    body.light-theme input[type="range"].custom-slider::-webkit-slider-thumb {
+      background: #0284c7;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+    }
+
+    /* Animazione fluida di apparizione */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-card {
+      animation: fadeSlideUp 0.28s ease-out;
+    }
+
+    /* Canvas responsive */
+    #parabolaCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #parabolaCanvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- Header principale -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-slate-800/80 dark-border">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 mb-2.5 badge-accent">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+          Laboratorio Matematico Interattivo
+        </div>
+        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+          Equazioni di Secondo Grado
+          <span class="block sm:inline font-mono-code text-lg sm:text-2xl font-semibold text-cyan-400 mt-1 sm:mt-0 sm:ml-2">
+            ax² + bx + c = 0
+          </span>
+        </h1>
+        <p class="text-sm sm:text-base text-slate-400 muted-text mt-1.5 max-w-2xl">
+          Calcola discriminante, soluzioni reali o complesse, somma e prodotto delle radici, proprietà della parabola, passaggi guidati e grafico in tempo reale.
+        </p>
+      </div>
+
+      <!-- Controlli rapidi in alto a destra -->
+      <div class="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/80 transition surface-pill"
+          aria-label="Cambia tema chiaro o scuro"
+        >
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Tema Chiaro</span>
+        </button>
+
+        <button
+          id="copySummaryBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition"
+        >
+          <span>📋</span>
+          <span id="copyBtnText">Copia Riepilogo</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Messaggio di feedback / notifica (mai alert) -->
+    <div id="toastBanner" class="hidden mt-4 px-4 py-3 rounded-xl text-sm font-medium border transition-all"></div>
+
+    <!-- Griglia principale a due colonne su desktop -->
+    <main class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- COLONNA SINISTRA: Input coefficienti, preset, checkbox complessi, risultati numerici -->
+      <section class="lg:col-span-6 space-y-6">
+        <!-- Card 1: Coefficienti ed Equazione Live -->
+        <div class="rounded-2xl bg-slate-900/75 border border-slate-800/90 p-5 sm:p-6 shadow-xl backdrop-blur-sm surface-card animate-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-sm font-mono-code font-bold">ƒ</span>
+              Coefficienti dell'Equazione
+            </h2>
+            <button
+              id="resetBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition surface-pill"
+            >
+              <span>↺</span>
+              <span>Reset (x² - 5x + 6 = 0)</span>
+            </button>
+          </div>
+
+          <!-- Forma canonica aggiornata in tempo reale -->
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 mb-5 equation-box">
+            <div class="flex items-center justify-between text-xs uppercase tracking-wider text-slate-400 muted-text mb-1.5">
+              <span>Forma Canonica</span>
+              <span id="equationTypeBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold normal-case">
+                Equazione Quadratica
+              </span>
+            </div>
+            <div id="canonicalEquation" class="font-mono-code text-xl sm:text-2xl font-bold text-cyan-300 break-words">
+              1x² - 5x + 6 = 0
+            </div>
+            <div id="fractionApproximation" class="font-mono-code text-xs text-slate-400 muted-text mt-1.5">
+              Valori esatti / decimali attivi
+            </div>
+          </div>
+
+          <!-- Controlli per a, b, c -->
+          <div class="space-y-4">
+            <!-- Coefficiente a -->
+            <div class="p-3.5 rounded-xl bg-slate-950/45 border border-slate-800/80 coeff-row">
+              <div class="flex items-center justify-between gap-3 mb-2">
+                <label for="inputA" class="text-sm font-semibold flex items-center gap-2">
+                  <span class="font-mono-code px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300">a</span>
+                  <span>Termine quadratico (x²)</span>
+                </label>
+                <input
+                  id="inputA"
+                  type="number"
+                  step="0.5"
+                  value="1"
+                  class="w-28 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-right font-mono-code text-sm font-semibold focus:outline-none focus:border-cyan-400 numeric-input"
+                />
+              </div>
+              <input id="sliderA" type="range" min="-10" max="10" step="0.5" value="1" class="custom-slider" aria-label="Slider coefficiente a" />
+            </div>
+
+            <!-- Coefficiente b -->
+            <div class="p-3.5 rounded-xl bg-slate-950/45 border border-slate-800/80 coeff-row">
+              <div class="flex items-center justify-between gap-3 mb-2">
+                <label for="inputB" class="text-sm font-semibold flex items-center gap-2">
+                  <span class="font-mono-code px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">b</span>
+                  <span>Termine lineare (x)</span>
+                </label>
+                <input
+                  id="inputB"
+                  type="number"
+                  step="0.5"
+                  value="-5"
+                  class="w-28 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-right font-mono-code text-sm font-semibold focus:outline-none focus:border-cyan-400 numeric-input"
+                />
+              </div>
+              <input id="sliderB" type="range" min="-15" max="15" step="0.5" value="-5" class="custom-slider" aria-label="Slider coefficiente b" />
+            </div>
+
+            <!-- Coefficiente c -->
+            <div class="p-3.5 rounded-xl bg-slate-950/45 border border-slate-800/80 coeff-row">
+              <div class="flex items-center justify-between gap-3 mb-2">
+                <label for="inputC" class="text-sm font-semibold flex items-center gap-2">
+                  <span class="font-mono-code px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">c</span>
+                  <span>Termine noto</span>
+                </label>
+                <input
+                  id="inputC"
+                  type="number"
+                  step="0.5"
+                  value="6"
+                  class="w-28 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-right font-mono-code text-sm font-semibold focus:outline-none focus:border-cyan-400 numeric-input"
+                />
+              </div>
+              <input id="sliderC" type="range" min="-15" max="15" step="0.5" value="6" class="custom-slider" aria-label="Slider coefficiente c" />
+            </div>
+          </div>
+
+          <!-- Checkbox per numeri complessi quando Delta < 0 -->
+          <div class="mt-5 p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30 complex-toggle-box">
+            <label for="showComplexCheckbox" class="flex items-start sm:items-center gap-3 cursor-pointer select-none">
+              <input
+                id="showComplexCheckbox"
+                type="checkbox"
+                checked
+                class="mt-0.5 sm:mt-0 w-5 h-5 rounded accent-cyan-400 cursor-pointer shrink-0"
+              />
+              <div class="text-sm">
+                <span class="font-semibold block">
+                  Mostra soluzioni complesse (ℂ) quando il discriminante Δ &lt; 0
+                </span>
+                <span class="text-xs text-slate-400 muted-text block mt-0.5">
+                  Se attivato, calcola le due radici complesse coniugate <span class="font-mono-code">α ± iβ</span>. Se disattivato, indica che non esistono soluzioni reali.
+                </span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Esempi rapidi / Preset -->
+          <div class="mt-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 muted-text mb-2.5">
+              Esempi Rapidi Didattici
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-preset="distinct"
+                class="preset-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 transition"
+              >
+                <div class="text-xs font-bold text-emerald-400">Δ &gt; 0 • Due radici reali distinte</div>
+                <div class="font-mono-code text-xs text-slate-300 mt-0.5">x² - 5x + 6 = 0</div>
+              </button>
+
+              <button
+                type="button"
+                data-preset="coincident"
+                class="preset-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 transition"
+              >
+                <div class="text-xs font-bold text-cyan-400">Δ = 0 • Radici coincidenti</div>
+                <div class="font-mono-code text-xs text-slate-300 mt-0.5">x² - 6x + 9 = 0</div>
+              </button>
+
+              <button
+                type="button"
+                data-preset="complex"
+                class="preset-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 transition"
+              >
+                <div class="text-xs font-bold text-indigo-400">Δ &lt; 0 • Soluzioni complesse</div>
+                <div class="font-mono-code text-xs text-slate-300 mt-0.5">x² + 2x + 5 = 0</div>
+              </button>
+
+              <button
+                type="button"
+                data-preset="linear"
+                class="preset-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 transition"
+              >
+                <div class="text-xs font-bold text-amber-400">a = 0 • Caso lineare</div>
+                <div class="font-mono-code text-xs text-slate-300 mt-0.5">0x² + 4x - 8 = 0</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Discriminante, Soluzioni, Somma e Prodotto -->
+        <div class="rounded-2xl bg-slate-900/75 border border-slate-800/90 p-5 sm:p-6 shadow-xl backdrop-blur-sm surface-card animate-card">
+          <h2 class="text-lg font-bold flex items-center gap-2 mb-4">
+            <span class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-sm font-mono-code font-bold">Δ</span>
+            Discriminante e Soluzioni
+          </h2>
+
+          <!-- Box Discriminante -->
+          <div id="deltaBox" class="rounded-xl p-4 border mb-4 transition-colors">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider opacity-80">
+                Discriminante (Δ = b² - 4ac)
+              </span>
+              <span id="deltaBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold">
+                Δ &gt; 0
+              </span>
+            </div>
+            <div id="deltaValue" class="font-mono-code text-2xl sm:text-3xl font-extrabold mt-1">
+              Δ = 1
+            </div>
+            <p id="deltaDescription" class="text-xs sm:text-sm mt-1.5 opacity-90">
+              Il discriminante è positivo: l'equazione ammette due soluzioni reali e distinte.
+            </p>
+          </div>
+
+          <!-- Box Soluzioni x1 e x2 -->
+          <div id="solutionsContainer" class="space-y-3 mb-5">
+            <!-- Popolato dinamicamente via JS -->
+          </div>
+
+          <!-- Somma e Prodotto delle radici -->
+          <div class="pt-4 border-t border-slate-800/80">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300 subheading-text">
+                Relazioni di Viète: Somma e Prodotto
+              </h3>
+              <span class="text-xs text-slate-400 muted-text font-mono-code">x₁ + x₂ &amp; x₁ · x₂</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 stat-tile">
+                <div class="text-xs text-slate-400 muted-text">Somma delle radici (-b / a)</div>
+                <div id="sumRootsValue" class="font-mono-code text-lg font-bold text-cyan-300 mt-1">
+                  x₁ + x₂ = 5
+                </div>
+                <div id="sumRootsFormula" class="font-mono-code text-xs text-slate-500 mt-0.5">
+                  -(-5) / 1 = 5
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 stat-tile">
+                <div class="text-xs text-slate-400 muted-text">Prodotto delle radici (c / a)</div>
+                <div id="prodRootsValue" class="font-mono-code text-lg font-bold text-emerald-300 mt-1">
+                  x₁ · x₂ = 6
+                </div>
+                <div id="prodRootsFormula" class="font-mono-code text-xs text-slate-500 mt-0.5">
+                  6 / 1 = 6
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLONNA DESTRA: Grafico interattivo, proprietà geometriche, forma fattorizzata e passaggi -->
+      <section class="lg:col-span-6 space-y-6">
+        <!-- Card 3: Grafico Interattivo su Canvas -->
+        <div class="rounded-2xl bg-slate-900/75 border border-slate-800/90 p-5 sm:p-6 shadow-xl backdrop-blur-sm surface-card animate-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-lg font-bold flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-sm font-mono-code font-bold">📈</span>
+                Grafico Interattivo
+              </h2>
+              <p id="graphSubtitle" class="text-xs text-slate-400 muted-text mt-0.5">
+                Trascina per spostare • Rotella o pulsanti per zoomare
+              </p>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                id="zoomInBtn"
+                type="button"
+                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono-code font-bold text-sm transition surface-pill"
+                title="Zoom avanti"
+                aria-label="Zoom avanti"
+              >
+                +
+              </button>
+              <button
+                id="zoomOutBtn"
+                type="button"
+                class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono-code font-bold text-sm transition surface-pill"
+                title="Zoom indietro"
+                aria-label="Zoom indietro"
+              >
+                −
+              </button>
+              <button
+                id="centerGraphBtn"
+                type="button"
+                class="px-3 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition surface-pill"
+                title="Centra vista"
+              >
+                Centra
+              </button>
+            </div>
+          </div>
+
+          <!-- Contenitore canvas fluido -->
+          <div class="relative w-full h-72 sm:h-80 rounded-xl overflow-hidden border border-slate-800 bg-slate-950 canvas-frame">
+            <canvas id="parabolaCanvas"></canvas>
+          </div>
+
+          <!-- Legenda punti notevoli -->
+          <div class="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-300 legend-text">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-cyan-400 inline-block"></span>
+              Curva y = f(x)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>
+              Vertice V
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-fuchsia-400 inline-block"></span>
+              Intercetta y (0, c)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span>
+              Zeri reali su asse x
+            </span>
+          </div>
+
+          <!-- Nota visiva quando Delta < 0 e la parabola non interseca l'asse x -->
+          <div id="noRealXInterceptNote" class="hidden mt-3 p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-xs text-indigo-200 complex-note">
+            Poiché <strong>Δ &lt; 0</strong>, la parabola non interseca l'asse delle ascisse (<em>y = 0</em>): le soluzioni non sono punti di intersezione sull'asse x reale, ma formano una coppia complessa coniugata.
+          </div>
+        </div>
+
+        <!-- Card 4: Proprietà della Parabola e Forma Fattorizzata -->
+        <div class="rounded-2xl bg-slate-900/75 border border-slate-800/90 p-5 sm:p-6 shadow-xl backdrop-blur-sm surface-card animate-card">
+          <h2 class="text-lg font-bold flex items-center gap-2 mb-4">
+            <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center text-sm font-mono-code font-bold">V</span>
+            Proprietà Geometriche e Forma Fattorizzata
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 stat-tile">
+              <div class="text-xs text-slate-400 muted-text">Vertice V(xᵥ, yᵥ)</div>
+              <div id="vertexValue" class="font-mono-code text-base font-bold text-amber-300 mt-1">
+                V(2.5, -0.25)
+              </div>
+              <div id="vertexFormula" class="font-mono-code text-xs text-slate-500 mt-0.5">
+                xᵥ = -b/(2a), yᵥ = -Δ/(4a)
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 stat-tile">
+              <div class="text-xs text-slate-400 muted-text">Asse di Simmetria</div>
+              <div id="axisValue" class="font-mono-code text-base font-bold text-cyan-300 mt-1">
+                x = 2.5
+              </div>
+              <div id="concavityValue" class="text-xs text-slate-400 muted-text mt-0.5">
+                Concavità verso l'alto (a &gt; 0)
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 stat-tile">
+              <div class="text-xs text-slate-400 muted-text">Intercetta con l'asse y</div>
+              <div id="yInterceptValue" class="font-mono-code text-base font-bold text-fuchsia-300 mt-1">
+                (0, 6)
+              </div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                Punto in cui x = 0
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 stat-tile">
+              <div class="text-xs text-slate-400 muted-text">Forma Fattorizzata</div>
+              <div id="factoredFormValue" class="font-mono-code text-sm font-bold text-emerald-300 mt-1 break-words">
+                1 · (x - 3)(x - 2)
+              </div>
+              <div id="factoredFormNote" class="text-xs text-slate-500 mt-0.5">
+                Valida per radici reali
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 5: Procedimento Passo-Passo -->
+        <div class="rounded-2xl bg-slate-900/75 border border-slate-800/90 p-5 sm:p-6 shadow-xl backdrop-blur-sm surface-card animate-card">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-sm font-mono-code font-bold">123</span>
+              Passaggi Guidati del Calcolo
+            </h2>
+            <span class="text-xs text-slate-400 muted-text">Svolgimento dettagliato</span>
+          </div>
+
+          <ol id="stepsList" class="space-y-3 text-sm">
+            <!-- Popolato dinamicamente via JS -->
+          </ol>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * Calcolatrice avanzata per equazioni di secondo grado (ax^2 + bx + c = 0).
+     * Gestisce:
+     * - Sincronizzazione input numerici e slider
+     * - Formattazione matematica leggibile e approssimazione frazionaria opzionale
+     * - Calcolo di Delta, soluzioni reali o complesse coniugate (con toggle), caso lineare/degenere
+     * - Somma e prodotto delle radici (Viète)
+     * - Vertice, asse di simmetria, concavità, intercetta y, forma fattorizzata
+     * - Passaggi guidati passo-passo
+     * - Grafico interattivo su Canvas con pan, zoom e evidenziazione punti notevoli
+     */
+    (function () {
+      "use strict";
+
+      // Riferimenti DOM
+      const elements = {
+        inputA: document.getElementById("inputA"),
+        inputB: document.getElementById("inputB"),
+        inputC: document.getElementById("inputC"),
+        sliderA: document.getElementById("sliderA"),
+        sliderB: document.getElementById("sliderB"),
+        sliderC: document.getElementById("sliderC"),
+        showComplexCheckbox: document.getElementById("showComplexCheckbox"),
+        resetBtn: document.getElementById("resetBtn"),
+        themeToggleBtn: document.getElementById("themeToggleBtn"),
+        themeIcon: document.getElementById("themeIcon"),
+        themeLabel: document.getElementById("themeLabel"),
+        copySummaryBtn: document.getElementById("copySummaryBtn"),
+        copyBtnText: document.getElementById("copyBtnText"),
+        toastBanner: document.getElementById("toastBanner"),
+
+        canonicalEquation: document.getElementById("canonicalEquation"),
+        fractionApproximation: document.getElementById("fractionApproximation"),
+        equationTypeBadge: document.getElementById("equationTypeBadge"),
+
+        deltaBox: document.getElementById("deltaBox"),
+        deltaBadge: document.getElementById("deltaBadge"),
+        deltaValue: document.getElementById("deltaValue"),
+        deltaDescription: document.getElementById("deltaDescription"),
+
+        solutionsContainer: document.getElementById("solutionsContainer"),
+        sumRootsValue: document.getElementById("sumRootsValue"),
+        sumRootsFormula: document.getElementById("sumRootsFormula"),
+        prodRootsValue: document.getElementById("prodRootsValue"),
+        prodRootsFormula: document.getElementById("prodRootsFormula"),
+
+        vertexValue: document.getElementById("vertexValue"),
+        vertexFormula: document.getElementById("vertexFormula"),
+        axisValue: document.getElementById("axisValue"),
+        concavityValue: document.getElementById("concavityValue"),
+        yInterceptValue: document.getElementById("yInterceptValue"),
+        factoredFormValue: document.getElementById("factoredFormValue"),
+        factoredFormNote: document.getElementById("factoredFormNote"),
+
+        stepsList: document.getElementById("stepsList"),
+        canvas: document.getElementById("parabolaCanvas"),
+        graphSubtitle: document.getElementById("graphSubtitle"),
+        noRealXInterceptNote: document.getElementById("noRealXInterceptNote"),
+        zoomInBtn: document.getElementById("zoomInBtn"),
+        zoomOutBtn: document.getElementById("zoomOutBtn"),
+        centerGraphBtn: document.getElementById("centerGraphBtn"),
+        presetButtons: document.querySelectorAll(".preset-btn")
+      };
+
+      // Stato applicativo
+      const state = {
+        a: 1,
+        b: -5,
+        c: 6,
+        showComplex: true,
+        isLightTheme: false,
+        latestSummaryText: "",
+        // Stato vista grafico (coordinate mondo al centro del canvas e pixel per unità)
+        graph: {
+          centerX: 0,
+          centerY: 0,
+          scale: 36, // pixel per unità
+          isDragging: false,
+          lastPointerX: 0,
+          lastPointerY: 0,
+          lastAnalysis: null
+        }
+      };
+
+      // Preset didattici richiesti
+      const PRESETS = {
+        distinct: { a: 1, b: -5, c: 6 },     // Delta = 1 > 0 -> x1 = 3, x2 = 2
+        coincident: { a: 1, b: -6, c: 9 },   // Delta = 0 -> x1 = x2 = 3
+        complex: { a: 1, b: 2, c: 5 },       // Delta = -16 < 0 -> x = -1 ± 2i
+        linear: { a: 0, b: 4, c: -8 }        // a = 0 -> 4x - 8 = 0 -> x = 2
+      };
+
+      /**
+       * Mostra un messaggio non bloccante nella pagina (mai usare alert()).
+       */
+      function showToast(message, type = "info") {
+        const banner = elements.toastBanner;
+        banner.classList.remove(
+          "hidden",
+          "bg-cyan-500/15", "border-cyan-500/35", "text-cyan-200",
+          "bg-emerald-500/15", "border-emerald-500/35", "text-emerald-200",
+          "bg-amber-500/15", "border-amber-500/35", "text-amber-200"
+        );
+
+        if (type === "success") {
+          banner.classList.add("bg-emerald-500/15", "border-emerald-500/35", "text-emerald-200");
+        } else if (type === "warning") {
+          banner.classList.add("bg-amber-500/15", "border-amber-500/35", "text-amber-200");
+        } else {
+          banner.classList.add("bg-cyan-500/15", "border-cyan-500/35", "text-cyan-200");
+        }
+
+        banner.textContent = message;
+
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          banner.classList.add("hidden");
+        }, 3600);
+      }
+
+      /**
+       * Pulisce errori di virgola mobile e formatta un numero in modo pulito.
+       */
+      function cleanNumber(num) {
+        if (!Number.isFinite(num)) return num;
+        if (Math.abs(num) < 1e-12) return 0;
+        return Math.round(num * 1e8) / 1e8;
+      }
+
+      function formatNum(num, decimals = 4) {
+        const cleaned = cleanNumber(num);
+        if (!Number.isFinite(cleaned)) return "non definito";
+        if (Number.isInteger(cleaned)) return String(cleaned);
+        const fixed = Number(cleaned.toFixed(decimals));
+        return String(fixed);
+      }
+
+      /**
+       * Converte un numero decimale in frazione approssimata p/q tramite frazioni continue.
+       */
+      function toFractionString(value, maxDen = 64) {
+        const v = cleanNumber(value);
+        if (!Number.isFinite(v)) return null;
+        if (Number.isInteger(v)) return null;
+
+        const sign = v < 0 ? -1 : 1;
+        const absVal = Math.abs(v);
+
+        let h1 = 1, h0 = 0;
+        let k1 = 0, k0 = 1;
+        let b = absVal;
+
+        for (let i = 0; i < 20; i++) {
+          const a = Math.floor(b);
+          const h2 = a * h1 + h0;
+          const k2 = a * k1 + k0;
+          if (k2 > maxDen) break;
+
+          h0 = h1; h1 = h2;
+          k0 = k1; k1 = k2;
+
+          const diff = b - a;
+          if (diff < 1e-9) break;
+          b = 1 / diff;
+        }
+
+        if (k1 <= 1 || Math.abs(sign * (h1 / k1) - v) > 1e-5) {
+          return null;
+        }
+        return `${sign < 0 ? "-" : ""}${h1}/${k1}`;
+      }
+
+      function formatWithFraction(num, decimals = 4) {
+        const decStr = formatNum(num, decimals);
+        const frac = toFractionString(num);
+        return frac ? `${decStr} (${frac})` : decStr;
+      }
+
+      /**
+       * Formatta una parte immaginaria in notazione matematica (es. "2i", "0.5i", "1.4142i").
+       */
+      function formatImaginaryCoeff(absIm) {
+        const cleaned = formatNum(absIm, 4);
+        return cleaned === "1" ? "i" : `${cleaned}i`;
+      }
+
+      /**
+       * Formatta un numero complesso a + bi.
+       */
+      function formatComplex(re, im) {
+        const r = cleanNumber(re);
+        const i = cleanNumber(im);
+        const rStr = formatNum(r, 4);
+        const absI = Math.abs(i);
+
+        if (absI === 0) return rStr;
+        const iPart = formatImaginaryCoeff(absI);
+        const sign = i >= 0 ? "+" : "-";
+        if (r === 0) {
+          return i < 0 ? `-${iPart}` : iPart;
+        }
+        return `${rStr} ${sign} ${iPart}`;
+      }
+
+      /**
+       * Costruisce la rappresentazione leggibile dell'equazione ax^2 + bx + c = 0.
+       */
+      function buildCanonicalEquation(a, b, c) {
+        const terms = [];
+
+        if (a !== 0) {
+          const absA = Math.abs(a);
+          const coeffA = absA === 1 ? "" : formatNum(absA, 4);
+          const signA = a < 0 ? "-" : "";
+          terms.push(`${signA}${coeffA}x²`);
+        }
+
+        if (b !== 0) {
+          const absB = Math.abs(b);
+          const coeffB = absB === 1 ? "" : formatNum(absB, 4);
+          if (terms.length === 0) {
+            terms.push(`${b < 0 ? "-" : ""}${coeffB}x`);
+          } else {
+            terms.push(`${b < 0 ? "-" : "+"} ${coeffB}x`);
+          }
+        }
+
+        if (c !== 0 || terms.length === 0) {
+          const absC = Math.abs(c);
+          const cStr = formatNum(absC, 4);
+          if (terms.length === 0) {
+            terms.push(`${c < 0 ? "-" : ""}${cStr}`);
+          } else {
+            terms.push(`${c < 0 ? "-" : "+"} ${cStr}`);
+          }
+        }
+
+        return `${terms.join(" ")} = 0`;
+      }
+
+      /**
+       * Esegue l'analisi matematica completa dell'equazione.
+       */
+      function analyzeEquation(a, b, c) {
+        const canonical = buildCanonicalEquation(a, b, c);
+        const fracs = [toFractionString(a), toFractionString(b), toFractionString(c)].filter(Boolean);
+        const fracInfo = fracs.length > 0
+          ? `Frazioni rilevate: ${fracs.join(", ")}`
+          : "Coefficienti espressi in forma decimale/intera";
+
+        // Caso 1: a === 0 (Equazione lineare o degenere)
+        if (a === 0) {
+          if (b !== 0) {
+            const x = cleanNumber(-c / b);
+            return {
+              mode: "linear",
+              a, b, c,
+              canonical,
+              fracInfo,
+              delta: null,
+              xLinear: x,
+              sum: null,
+              product: null,
+              vertex: null,
+              axisX: null,
+              concavity: null,
+              yIntercept: { x: 0, y: c },
+              factoredForm: null
+            };
+          } else {
+            return {
+              mode: c === 0 ? "identity" : "impossible",
+              a, b, c,
+              canonical,
+              fracInfo,
+              delta: null,
+              xLinear: null,
+              sum: null,
+              product: null,
+              vertex: null,
+              axisX: null,
+              concavity: null,
+              yIntercept: { x: 0, y: c },
+              factoredForm: null
+            };
+          }
+        }
+
+        // Caso 2: Equazione di secondo grado (a !== 0)
+        const delta = cleanNumber(b * b - 4 * a * c);
+        const sum = cleanNumber(-b / a);
+        const product = cleanNumber(c / a);
+        const xv = cleanNumber(-b / (2 * a));
+        const yv = cleanNumber(a * xv * xv + b * xv + c);
+        const concavity = a > 0 ? "up" : "down";
+
+        let rootType = "distinct";
+        let x1Real = null, x2Real = null;
+        let complexRe = null, complexIm = null;
+        let factoredForm = "";
+        let factoredNote = "";
+
+        if (delta > 0) {
+          rootType = "distinct";
+          const sqrtD = Math.sqrt(delta);
+          x1Real = cleanNumber((-b - sqrtD) / (2 * a));
+          x2Real = cleanNumber((-b + sqrtD) / (2 * a));
+
+          const aPrefix = a === 1 ? "" : (a === -1 ? "-" : `${formatNum(a, 4)} · `);
+          const f1 = x1Real >= 0 ? `(x - ${formatNum(x1Real, 4)})` : `(x + ${formatNum(Math.abs(x1Real), 4)})`;
+          const f2 = x2Real >= 0 ? `(x - ${formatNum(x2Real, 4)})` : `(x + ${formatNum(Math.abs(x2Real), 4)})`;
+          factoredForm = `${aPrefix}${f1}${f2}`;
+          factoredNote = "Scomposizione in fattori lineari reali";
+        } else if (delta === 0) {
+          rootType = "coincident";
+          const x0 = cleanNumber(-b / (2 * a));
+          x1Real = x0;
+          x2Real = x0;
+
+          const aPrefix = a === 1 ? "" : (a === -1 ? "-" : `${formatNum(a, 4)} · `);
+          const f0 = x0 >= 0 ? `(x - ${formatNum(x0, 4)})²` : `(x + ${formatNum(Math.abs(x0), 4)})²`;
+          factoredForm = `${aPrefix}${f0}`;
+          factoredNote = "Quadrato di un binomio (radice doppia)";
+        } else {
+          rootType = "complex";
+          complexRe = cleanNumber(-b / (2 * a));
+          complexIm = cleanNumber(Math.sqrt(Math.abs(delta)) / (2 * Math.abs(a)));
+          factoredForm = "Non fattorizzabile in ℝ";
+          factoredNote = "Nessuna radice reale (Δ < 0)";
+        }
+
+        return {
+          mode: "quadratic",
+          rootType,
+          a, b, c,
+          canonical,
+          fracInfo,
+          delta,
+          x1Real,
+          x2Real,
+          complexRe,
+          complexIm,
+          sum,
+          product,
+          vertex: { x: xv, y: yv },
+          axisX: xv,
+          concavity,
+          yIntercept: { x: 0, y: c },
+          factoredForm,
+          factoredNote
+        };
+      }
+
+      /**
+       * Aggiorna l'intera interfaccia a partire dall'analisi matematica.
+       */
+      function renderAll() {
+        const data = analyzeEquation(state.a, state.b, state.c);
+        state.graph.lastAnalysis = data;
+
+        // 1. Forma canonica e badge tipologia
+        elements.canonicalEquation.textContent = data.canonical;
+        elements.fractionApproximation.textContent = data.fracInfo;
+
+        if (data.mode === "quadratic") {
+          elements.equationTypeBadge.textContent = "Equazione Quadratica";
+          elements.equationTypeBadge.className = "px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold normal-case";
+        } else if (data.mode === "linear") {
+          elements.equationTypeBadge.textContent = "Caso Lineare (a = 0)";
+          elements.equationTypeBadge.className = "px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-semibold normal-case";
+        } else if (data.mode === "identity") {
+          elements.equationTypeBadge.textContent = "Identità (0 = 0)";
+          elements.equationTypeBadge.className = "px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 font-semibold normal-case";
+        } else {
+          elements.equationTypeBadge.textContent = "Equazione Impossibile";
+          elements.equationTypeBadge.className = "px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 font-semibold normal-case";
+        }
+
+        // 2. Discriminante, soluzioni, somma e prodotto
+        renderDiscriminantAndSolutions(data);
+
+        // 3. Proprietà geometriche
+        renderGeometricProperties(data);
+
+        // 4. Passaggi guidati
+        renderSteps(data);
+
+        // 5. Riepilogo copiabile
+        state.latestSummaryText = buildPlainTextSummary(data);
+
+        // 6. Grafico
+        drawGraph();
+      }
+
+      function renderDiscriminantAndSolutions(data) {
+        elements.deltaBox.className = "rounded-xl p-4 border mb-4 transition-colors";
+
+        if (data.mode !== "quadratic") {
+          elements.deltaBox.classList.add("bg-amber-500/10", "border-amber-500/30", "text-amber-100");
+          elements.deltaBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300";
+          elements.deltaBadge.textContent = "a = 0";
+          elements.deltaValue.textContent = "Δ non applicabile";
+          elements.deltaDescription.textContent = "Poiché a = 0, il termine quadratico si annulla e l'equazione non è di secondo grado.";
+
+          if (data.mode === "linear") {
+            elements.solutionsContainer.innerHTML = `
+              <div class="p-4 rounded-xl bg-slate-950/65 border border-slate-800">
+                <div class="text-xs uppercase tracking-wider text-amber-300 font-semibold">Soluzione Unica (Equazione Lineare)</div>
+                <div class="font-mono-code text-xl font-bold mt-1">x = ${formatWithFraction(data.xLinear)}</div>
+                <p class="text-xs text-slate-400 mt-1">Ricavata da ${formatNum(data.b)}x + ${formatNum(data.c)} = 0.</p>
+              </div>
+            `;
+          } else if (data.mode === "identity") {
+            elements.solutionsContainer.innerHTML = `
+              <div class="p-4 rounded-xl bg-cyan-500/10 border border-cyan-500/30">
+                <div class="text-xs uppercase tracking-wider text-cyan-300 font-semibold">Indeterminata / Identità</div>
+                <div class="font-mono-code text-lg font-bold mt-1">∀ x ∈ ℝ (ogni numero reale è soluzione)</div>
+              </div>
+            `;
+          } else {
+            elements.solutionsContainer.innerHTML = `
+              <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30">
+                <div class="text-xs uppercase tracking-wider text-rose-300 font-semibold">Nessuna Soluzione</div>
+                <div class="font-mono-code text-lg font-bold mt-1">${formatNum(data.c)} = 0 è falso</div>
+              </div>
+            `;
+          }
+
+          elements.sumRootsValue.textContent = "N/A";
+          elements.sumRootsFormula.textContent = "Richiede a ≠ 0";
+          elements.prodRootsValue.textContent = "N/A";
+          elements.prodRootsFormula.textContent = "Richiede a ≠ 0";
+          elements.noRealXInterceptNote.classList.add("hidden");
+          return;
+        }
+
+        // Caso quadratico (a !== 0)
+        const d = data.delta;
+        elements.deltaValue.textContent = `Δ = ${formatNum(d)}`;
+
+        if (d > 0) {
+          elements.deltaBox.classList.add("bg-emerald-500/10", "border-emerald-500/30", "text-emerald-100");
+          elements.deltaBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300";
+          elements.deltaBadge.textContent = "Δ > 0 • Reali distinte";
+          elements.deltaDescription.textContent = "Discriminante strettamente positivo: esistono due soluzioni reali e distinte.";
+          elements.noRealXInterceptNote.classList.add("hidden");
+
+          elements.solutionsContainer.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-slate-950/65 border border-emerald-500/25">
+                <div class="text-xs text-emerald-300 font-semibold">Prima soluzione (x₁)</div>
+                <div class="font-mono-code text-lg font-bold mt-1">${formatWithFraction(data.x1Real)}</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-950/65 border border-emerald-500/25">
+                <div class="text-xs text-emerald-300 font-semibold">Seconda soluzione (x₂)</div>
+                <div class="font-mono-code text-lg font-bold mt-1">${formatWithFraction(data.x2Real)}</div>
+              </div>
+            </div>
+          `;
+        } else if (d === 0) {
+          elements.deltaBox.classList.add("bg-cyan-500/10", "border-cyan-500/30", "text-cyan-100");
+          elements.deltaBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300";
+          elements.deltaBadge.textContent = "Δ = 0 • Coincidenti";
+          elements.deltaDescription.textContent = "Discriminante nullo: le due radici coincidono in un'unica soluzione reale doppia.";
+          elements.noRealXInterceptNote.classList.add("hidden");
+
+          elements.solutionsContainer.innerHTML = `
+            <div class="p-4 rounded-xl bg-slate-950/65 border border-cyan-500/30">
+              <div class="text-xs text-cyan-300 font-semibold">Radici Reali Coincidenti (x₁ = x₂)</div>
+              <div class="font-mono-code text-xl font-bold mt-1">x₁ = x₂ = ${formatWithFraction(data.x1Real)}</div>
+            </div>
+          `;
+        } else {
+          // d < 0: soluzioni complesse coniugate
+          elements.deltaBox.classList.add("bg-indigo-500/10", "border-indigo-500/30", "text-indigo-100");
+          elements.deltaBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300";
+          elements.deltaBadge.textContent = "Δ < 0 • Complessi coniugati";
+          elements.deltaDescription.textContent = "Discriminante negativo: non ci sono soluzioni in ℝ, ma due radici complesse coniugate in ℂ.";
+          elements.noRealXInterceptNote.classList.remove("hidden");
+
+          if (state.showComplex) {
+            const z1 = formatComplex(data.complexRe, data.complexIm);
+            const z2 = formatComplex(data.complexRe, -data.complexIm);
+            elements.solutionsContainer.innerHTML = `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-3.5 rounded-xl bg-slate-950/65 border border-indigo-500/30">
+                  <div class="text-xs text-indigo-300 font-semibold">Soluzione complessa (z₁)</div>
+                  <div class="font-mono-code text-lg font-bold mt-1">${z1}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-950/65 border border-indigo-500/30">
+                  <div class="text-xs text-indigo-300 font-semibold">Soluzione complessa coniugata (z₂)</div>
+                  <div class="font-mono-code text-lg font-bold mt-1">${z2}</div>
+                </div>
+              </div>
+            `;
+          } else {
+            elements.solutionsContainer.innerHTML = `
+              <div class="p-4 rounded-xl bg-slate-950/65 border border-slate-700">
+                <div class="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                  Nessuna soluzione reale (Δ &lt; 0)
+                </div>
+                <p class="text-sm mt-1 text-slate-300">
+                  La visualizzazione delle soluzioni complesse è attualmente <strong>disattivata</strong>. Attiva la checkbox per vedere le due radici complesse coniugate.
+                </p>
+              </div>
+            `;
+          }
+        }
+
+        // Somma e prodotto delle radici (valgono per reali e complessi)
+        const showComplexDetails = d >= 0 || state.showComplex;
+        if (showComplexDetails) {
+          elements.sumRootsValue.textContent = `x₁ + x₂ = ${formatWithFraction(data.sum)}`;
+          elements.sumRootsFormula.textContent = `- (${formatNum(data.b)}) / ${formatNum(data.a)} = ${formatNum(data.sum)}`;
+
+          elements.prodRootsValue.textContent = `x₁ · x₂ = ${formatWithFraction(data.product)}`;
+          elements.prodRootsFormula.textContent = `${formatNum(data.c)} / ${formatNum(data.a)} = ${formatNum(data.product)}`;
+        } else {
+          elements.sumRootsValue.textContent = "Nascosta (Δ < 0)";
+          elements.sumRootsFormula.textContent = "Attiva 'Mostra soluzioni complesse' per visualizzare";
+          elements.prodRootsValue.textContent = "Nascosta (Δ < 0)";
+          elements.prodRootsFormula.textContent = "Attiva 'Mostra soluzioni complesse' per visualizzare";
+        }
+      }
+
+      function renderGeometricProperties(data) {
+        elements.yInterceptValue.textContent = `(0, ${formatNum(data.yIntercept.y)})`;
+
+        if (data.mode !== "quadratic") {
+          elements.vertexValue.textContent = "Non presente";
+          elements.vertexFormula.textContent = "Proprio di una parabola (a ≠ 0)";
+          elements.axisValue.textContent = "Non presente";
+          elements.concavityValue.textContent = data.mode === "linear" ? "Grafico: retta" : "Grafico: retta orizzontale / nulla";
+          elements.factoredFormValue.textContent = "Non applicabile";
+          elements.factoredFormNote.textContent = "Solo per equazioni quadratiche";
+          return;
+        }
+
+        elements.vertexValue.textContent = `V(${formatNum(data.vertex.x)}, ${formatNum(data.vertex.y)})`;
+        elements.vertexFormula.textContent = `xᵥ = ${formatNum(data.vertex.x)}, yᵥ = ${formatNum(data.vertex.y)}`;
+        elements.axisValue.textContent = `x = ${formatNum(data.axisX)}`;
+
+        if (data.concavity === "up") {
+          elements.concavityValue.textContent = "Concavità verso l'alto (a > 0) • Minimo al vertice";
+        } else {
+          elements.concavityValue.textContent = "Concavità verso il basso (a < 0) • Massimo al vertice";
+        }
+
+        elements.factoredFormValue.textContent = data.factoredForm;
+        elements.factoredFormNote.textContent = data.factoredNote;
+      }
+
+      function renderSteps(data) {
+        const steps = [];
+
+        steps.push({
+          title: "Identificazione dei coefficienti",
+          body: `Dall'equazione <span class="font-mono-code">${data.canonical}</span> si ricava: <span class="font-mono-code">a = ${formatNum(data.a)}</span>, <span class="font-mono-code">b = ${formatNum(data.b)}</span>, <span class="font-mono-code">c = ${formatNum(data.c)}</span>.`
+        });
+
+        if (data.mode === "linear") {
+          steps.push({
+            title: "Riduzione a equazione di primo grado",
+            body: `Poiché <span class="font-mono-code">a = 0</span>, l'equazione diventa <span class="font-mono-code">${formatNum(data.b)}x ${data.c >= 0 ? "+" : "-"} ${formatNum(Math.abs(data.c))} = 0</span>.`
+          });
+          steps.push({
+            title: "Isolamento della x",
+            body: `<span class="font-mono-code">x = -(${formatNum(data.c)}) / ${formatNum(data.b)} = ${formatNum(data.xLinear)}</span>.`
+          });
+        } else if (data.mode === "identity") {
+          steps.push({
+            title: "Caso degenere identicamente verificato",
+            body: `Tutti i coefficienti sono nulli: <span class="font-mono-code">0 = 0</span> è vero per ogni <span class="font-mono-code">x ∈ ℝ</span>.`
+          });
+        } else if (data.mode === "impossible") {
+          steps.push({
+            title: "Caso degenere impossibile",
+            body: `Con <span class="font-mono-code">a = 0</span> e <span class="font-mono-code">b = 0</span>, si ottiene <span class="font-mono-code">${formatNum(data.c)} = 0</span>, che non ha soluzioni.`
+          });
+        } else {
+          // Quadratica
+          const bSq = cleanNumber(data.b * data.b);
+          const fourAC = cleanNumber(4 * data.a * data.c);
+          steps.push({
+            title: "Calcolo del discriminante (Δ)",
+            body: `<span class="font-mono-code">Δ = b² - 4ac = (${formatNum(data.b)})² - 4·(${formatNum(data.a)})·(${formatNum(data.c)}) = ${formatNum(bSq)} - (${formatNum(fourAC)}) = ${formatNum(data.delta)}</span>.`
+          });
+
+          if (data.delta > 0) {
+            const sqrtD = formatNum(Math.sqrt(data.delta), 4);
+            const denom = formatNum(2 * data.a, 4);
+            steps.push({
+              title: "Applicazione della formula risolutiva",
+              body: `<span class="font-mono-code">x₁,₂ = (-b ± √Δ) / (2a) = (${formatNum(-data.b)} ± ${sqrtD}) / ${denom}</span>.`
+            });
+            steps.push({
+              title: "Soluzioni reali distinte",
+              body: `<span class="font-mono-code">x₁ = ${formatNum(data.x1Real)}</span> e <span class="font-mono-code">x₂ = ${formatNum(data.x2Real)}</span>.`
+            });
+          } else if (data.delta === 0) {
+            steps.push({
+              title: "Radice doppia coincidente",
+              body: `Poiché <span class="font-mono-code">Δ = 0</span>, <span class="font-mono-code">x₁ = x₂ = -b / (2a) = ${formatNum(data.x1Real)}</span>.`
+            });
+          } else {
+            if (state.showComplex) {
+              const absDeltaStr = formatNum(Math.abs(data.delta), 4);
+              const imCoeffStr = formatImaginaryCoeff(data.complexIm);
+              steps.push({
+                title: "Radice quadrata di numero negativo in ℂ",
+                body: `Essendo <span class="font-mono-code">Δ = ${formatNum(data.delta)} &lt; 0</span>, <span class="font-mono-code">√(${formatNum(data.delta)}) = √(${absDeltaStr}) · i</span>, con parte reale <span class="font-mono-code">α = ${formatNum(data.complexRe)}</span> e parte immaginaria <span class="font-mono-code">β = ${formatNum(data.complexIm)}</span>.`
+              });
+              steps.push({
+                title: "Soluzioni complesse coniugate",
+                body: `<span class="font-mono-code">z₁ = ${formatComplex(data.complexRe, data.complexIm)}</span> e <span class="font-mono-code">z₂ = ${formatComplex(data.complexRe, -data.complexIm)}</span> (con <span class="font-mono-code">i² = -1</span> e coefficiente immaginario <span class="font-mono-code">${imCoeffStr}</span>).`
+              });
+            } else {
+              steps.push({
+                title: "Nessuna radice reale",
+                body: `Poiché <span class="font-mono-code">Δ &lt; 0</span> e la visualizzazione dei numeri complessi è disattivata, non vengono mostrate radici in <span class="font-mono-code">ℂ</span>.`
+              });
+            }
+          }
+
+          steps.push({
+            title: "Verifica di somma e prodotto",
+            body: `<span class="font-mono-code">x₁ + x₂ = -b/a = ${formatNum(data.sum)}</span> e <span class="font-mono-code">x₁ · x₂ = c/a = ${formatNum(data.product)}</span>.`
+          });
+        }
+
+        elements.stepsList.innerHTML = steps.map((step, idx) => `
+          <li class="p-3.5 rounded-xl bg-slate-950/55 border border-slate-800/80 flex gap-3 step-item">
+            <span class="w-6 h-6 rounded-full bg-cyan-500/15 text-cyan-300 font-mono-code text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+              ${idx + 1}
+            </span>
+            <div>
+              <div class="font-semibold text-xs sm:text-sm">${step.title}</div>
+              <p class="text-xs sm:text-sm text-slate-400 muted-text mt-0.5 leading-relaxed">${step.body}</p>
+            </div>
+          </li>
+        `).join("");
+      }
+
+      function buildPlainTextSummary(data) {
+        const lines = [
+          `Equazione: ${data.canonical}`,
+          `Coefficienti: a = ${data.a}, b = ${data.b}, c = ${data.c}`
+        ];
+
+        if (data.mode === "quadratic") {
+          lines.push(`Discriminante (Δ): ${data.delta}`);
+          if (data.delta > 0) {
+            lines.push(`Soluzioni reali: x1 = ${formatNum(data.x1Real)}, x2 = ${formatNum(data.x2Real)}`);
+          } else if (data.delta === 0) {
+            lines.push(`Radice coincidente: x1 = x2 = ${formatNum(data.x1Real)}`);
+          } else if (state.showComplex) {
+            lines.push(`Soluzioni complesse: z1 = ${formatComplex(data.complexRe, data.complexIm)}, z2 = ${formatComplex(data.complexRe, -data.complexIm)}`);
+          } else {
+            lines.push(`Soluzioni: nessuna in ℝ (numeri complessi nascosti)`);
+          }
+          if (data.delta >= 0 || state.showComplex) {
+            lines.push(`Somma radici (-b/a): ${formatNum(data.sum)}`);
+            lines.push(`Prodotto radici (c/a): ${formatNum(data.product)}`);
+          }
+          lines.push(`Vertice: V(${formatNum(data.vertex.x)}, ${formatNum(data.vertex.y)})`);
+          lines.push(`Asse di simmetria: x = ${formatNum(data.axisX)}`);
+          lines.push(`Intercetta y: (0, ${formatNum(data.yIntercept.y)})`);
+          lines.push(`Forma fattorizzata: ${data.factoredForm}`);
+        } else if (data.mode === "linear") {
+          lines.push(`Soluzione lineare: x = ${formatNum(data.xLinear)}`);
+        }
+
+        return lines.join("\n");
+      }
+
+      /**
+       * Sincronizza tutti i controlli di input a partire dallo stato.
+       */
+      function syncInputsFromState() {
+        elements.inputA.value = state.a;
+        elements.inputB.value = state.b;
+        elements.inputC.value = state.c;
+        elements.sliderA.value = state.a;
+        elements.sliderB.value = state.b;
+        elements.sliderC.value = state.c;
+        elements.showComplexCheckbox.checked = state.showComplex;
+      }
+
+      /**
+       * Aggiorna un singolo coefficiente (a, b o c) in modo sicuro.
+       */
+      function updateCoeff(key, rawValue) {
+        const parsed = parseFloat(rawValue);
+        if (!Number.isFinite(parsed)) return;
+        const clamped = Math.max(-1000, Math.min(1000, cleanNumber(parsed)));
+        state[key] = clamped;
+
+        if (key === "a") {
+          elements.inputA.value = clamped;
+          if (clamped >= -10 && clamped <= 10) elements.sliderA.value = clamped;
+        } else if (key === "b") {
+          elements.inputB.value = clamped;
+          if (clamped >= -15 && clamped <= 15) elements.sliderB.value = clamped;
+        } else if (key === "c") {
+          elements.inputC.value = clamped;
+          if (clamped >= -15 && clamped <= 15) elements.sliderC.value = clamped;
+        }
+
+        renderAll();
+      }
+
+      /**
+       * Disegna il grafico interattivo su Canvas (con supporto HiDPI e resize).
+       */
+      function drawGraph() {
+        const canvas = elements.canvas;
+        const parent = canvas.parentElement;
+        if (!parent) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const cssWidth = parent.clientWidth;
+        const cssHeight = parent.clientHeight;
+        if (cssWidth <= 0 || cssHeight <= 0) return;
+
+        const targetW = Math.round(cssWidth * dpr);
+        const targetH = Math.round(cssHeight * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+
+        const ctx = canvas.getContext("2d");
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const isLight = state.isLightTheme;
+        const bgCol = isLight ? "#f8fafc" : "#060a12";
+        const gridCol = isLight ? "rgba(15, 23, 42, 0.07)" : "rgba(148, 163, 184, 0.08)";
+        const axisCol = isLight ? "rgba(15, 23, 42, 0.42)" : "rgba(226, 232, 240, 0.36)";
+        const labelCol = isLight ? "#475569" : "#94a3b8";
+        const curveCol = isLight ? "#0284c7" : "#22d3ee";
+        const axisSymCol = isLight ? "rgba(217, 119, 6, 0.55)" : "rgba(251, 191, 36, 0.45)";
+
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+        const scale = state.graph.scale;
+        const cx = state.graph.centerX;
+        const cy = state.graph.centerY;
+
+        const worldToScreenX = (wx) => cssWidth / 2 + (wx - cx) * scale;
+        const worldToScreenY = (wy) => cssHeight / 2 - (wy - cy) * scale;
+        const screenToWorldX = (sx) => cx + (sx - cssWidth / 2) / scale;
+
+        // Determina passo della griglia in base allo zoom
+        let gridStep = 1;
+        if (scale < 14) gridStep = 5;
+        else if (scale < 24) gridStep = 2;
+        else if (scale > 95) gridStep = 0.5;
+
+        const minWx = screenToWorldX(0);
+        const maxWx = screenToWorldX(cssWidth);
+        const maxWy = cy + (cssHeight / 2) / scale;
+        const minWy = cy - (cssHeight / 2) / scale;
+
+        // Griglia verticale
+        ctx.strokeStyle = gridCol;
+        ctx.lineWidth = 1;
+        const startX = Math.floor(minWx / gridStep) * gridStep;
+        for (let x = startX; x <= maxWx; x += gridStep) {
+          const sx = worldToScreenX(x);
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, cssHeight);
+          ctx.stroke();
+        }
+
+        // Griglia orizzontale
+        const startY = Math.floor(minWy / gridStep) * gridStep;
+        for (let y = startY; y <= maxWy; y += gridStep) {
+          const sy = worldToScreenY(y);
+          ctx.beginPath();
+          ctx.moveTo(0, sy);
+          ctx.lineTo(cssWidth, sy);
+          ctx.stroke();
+        }
+
+        // Assi cartesiani x=0 e y=0
+        const zeroX = worldToScreenX(0);
+        const zeroY = worldToScreenY(0);
+
+        ctx.strokeStyle = axisCol;
+        ctx.lineWidth = 1.5;
+
+        if (zeroX >= 0 && zeroX <= cssWidth) {
+          ctx.beginPath();
+          ctx.moveTo(zeroX, 0);
+          ctx.lineTo(zeroX, cssHeight);
+          ctx.stroke();
+        }
+        if (zeroY >= 0 && zeroY <= cssHeight) {
+          ctx.beginPath();
+          ctx.moveTo(0, zeroY);
+          ctx.lineTo(cssWidth, zeroY);
+          ctx.stroke();
+        }
+
+        // Etichette numeriche sugli assi
+        ctx.fillStyle = labelCol;
+        ctx.font = "11px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const labelYPos = Math.min(Math.max(zeroY + 4, 4), cssHeight - 16);
+
+        for (let x = startX; x <= maxWx; x += gridStep) {
+          const rounded = cleanNumber(x);
+          if (Math.abs(rounded) < 1e-9) continue;
+          const sx = worldToScreenX(rounded);
+          ctx.fillText(String(rounded), sx, labelYPos);
+        }
+
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const labelXPos = Math.min(Math.max(zeroX - 6, 26), cssWidth - 6);
+
+        for (let y = startY; y <= maxWy; y += gridStep) {
+          const rounded = cleanNumber(y);
+          if (Math.abs(rounded) < 1e-9) continue;
+          const sy = worldToScreenY(rounded);
+          ctx.fillText(String(rounded), labelXPos, sy);
+        }
+
+        const data = state.graph.lastAnalysis;
+        if (!data) {
+          ctx.restore();
+          return;
+        }
+
+        // Asse di simmetria tratteggiato se equazione quadratica
+        if (data.mode === "quadratic" && data.axisX !== null) {
+          const symSx = worldToScreenX(data.axisX);
+          if (symSx >= 0 && symSx <= cssWidth) {
+            ctx.save();
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = axisSymCol;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.moveTo(symSx, 0);
+            ctx.lineTo(symSx, cssHeight);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Tracciamento curva y = ax^2 + bx + c
+        ctx.strokeStyle = curveCol;
+        ctx.lineWidth = 2.75;
+        ctx.beginPath();
+
+        const stepPx = 2;
+        let started = false;
+        for (let sx = 0; sx <= cssWidth + stepPx; sx += stepPx) {
+          const wx = screenToWorldX(sx);
+          const wy = data.a * wx * wx + data.b * wx + data.c;
+          const sy = worldToScreenY(wy);
+
+          if (!Number.isFinite(sy)) {
+            started = false;
+            continue;
+          }
+
+          // Clamping ampio per evitare artefatti grafici su pendenze estreme
+          const clampedSy = Math.max(-2000, Math.min(2000, sy));
+          if (!started) {
+            ctx.moveTo(sx, clampedSy);
+            started = true;
+          } else {
+            ctx.lineTo(sx, clampedSy);
+          }
+        }
+        ctx.stroke();
+
+        // Punti notevoli
+        const drawPoint = (wx, wy, color, label) => {
+          const sx = worldToScreenX(wx);
+          const sy = worldToScreenY(wy);
+          if (sx < -20 || sx > cssWidth + 20 || sy < -20 || sy > cssHeight + 20) return;
+
+          ctx.beginPath();
+          ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = isLight ? "#ffffff" : "#090d16";
+          ctx.stroke();
+
+          ctx.font = "600 11px 'JetBrains Mono', monospace";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "bottom";
+          ctx.fillStyle = color;
+          ctx.fillText(label, sx + 8, sy - 4);
+        };
+
+        // Intercetta y: (0, c)
+        drawPoint(0, data.c, "#e879f9", `(0, ${formatNum(data.c, 2)})`);
+
+        if (data.mode === "quadratic") {
+          // Vertice V
+          drawPoint(
+            data.vertex.x,
+            data.vertex.y,
+            "#fbbf24",
+            `V(${formatNum(data.vertex.x, 2)}, ${formatNum(data.vertex.y, 2)})`
+          );
+
+          // Zeri reali sull'asse x se delta >= 0
+          if (data.delta > 0) {
+            drawPoint(data.x1Real, 0, "#34d399", `x₁=${formatNum(data.x1Real, 2)}`);
+            drawPoint(data.x2Real, 0, "#34d399", `x₂=${formatNum(data.x2Real, 2)}`);
+          } else if (data.delta === 0) {
+            drawPoint(data.x1Real, 0, "#34d399", `x₀=${formatNum(data.x1Real, 2)}`);
+          }
+        } else if (data.mode === "linear" && data.xLinear !== null) {
+          drawPoint(data.xLinear, 0, "#34d399", `x=${formatNum(data.xLinear, 2)}`);
+        }
+
+        ctx.restore();
+      }
+
+      /**
+       * Applica o rimuove il tema chiaro mantenendo leggibilità elevata.
+       */
+      function applyTheme() {
+        const isLight = state.isLightTheme;
+        document.body.classList.toggle("light-theme", isLight);
+
+        const surfaces = document.querySelectorAll(".surface-card");
+        const mutedTexts = document.querySelectorAll(".muted-text");
+        const subheadings = document.querySelectorAll(".sub-heading, .subheading-text");
+        const statTiles = document.querySelectorAll(".stat-tile");
+        const coeffRows = document.querySelectorAll(".coeff-row");
+        const numericInputs = document.querySelectorAll(".numeric-input");
+        const surfacePills = document.querySelectorAll(".surface-pill");
+        const stepItems = document.querySelectorAll(".step-item");
+        const eqBox = document.querySelector(".equation-box");
+        const canvasFrame = document.querySelector(".canvas-frame");
+        const legendText = document.querySelector(".legend-text");
+
+        surfaces.forEach((el) => {
+          el.classList.toggle("bg-slate-900/75", !isLight);
+          el.classList.toggle("border-slate-800/90", !isLight);
+          el.classList.toggle("bg-white/90", isLight);
+          el.classList.toggle("border-slate-200", isLight);
+        });
+
+        mutedTexts.forEach((el) => {
+          el.classList.toggle("text-slate-400", !isLight);
+          el.classList.toggle("text-slate-600", isLight);
+        });
+
+        subheadings.forEach((el) => {
+          el.classList.toggle("text-slate-300", !isLight);
+          el.classList.toggle("text-slate-800", isLight);
+        });
+
+        statTiles.forEach((el) => {
+          el.classList.toggle("bg-slate-950/60", !isLight);
+          el.classList.toggle("border-slate-800", !isLight);
+          el.classList.toggle("bg-slate-100/90", isLight);
+          el.classList.toggle("border-slate-200", isLight);
+        });
+
+        coeffRows.forEach((el) => {
+          el.classList.toggle("bg-slate-950/45", !isLight);
+          el.classList.toggle("border-slate-800/80", !isLight);
+          el.classList.toggle("bg-slate-50", isLight);
+          el.classList.toggle("border-slate-200", isLight);
+        });
+
+        numericInputs.forEach((el) => {
+          el.classList.toggle("bg-slate-900", !isLight);
+          el.classList.toggle("border-slate-700", !isLight);
+          el.classList.toggle("bg-white", isLight);
+          el.classList.toggle("border-slate-300", isLight);
+          el.classList.toggle("text-slate-900", isLight);
+        });
+
+        surfacePills.forEach((el) => {
+          el.classList.toggle("bg-slate-800/80", !isLight);
+          el.classList.toggle("bg-slate-800", !isLight);
+          el.classList.toggle("text-slate-200", !isLight);
+          el.classList.toggle("border-slate-700", !isLight);
+          el.classList.toggle("bg-white", isLight);
+          el.classList.toggle("hover:bg-slate-100", isLight);
+          el.classList.toggle("text-slate-800", isLight);
+          el.classList.toggle("border-slate-300", isLight);
+        });
+
+        stepItems.forEach((el) => {
+          el.classList.toggle("bg-slate-950/55", !isLight);
+          el.classList.toggle("border-slate-800/80", !isLight);
+          el.classList.toggle("bg-slate-50", isLight);
+          el.classList.toggle("border-slate-200", isLight);
+        });
+
+        if (eqBox) {
+          eqBox.classList.toggle("bg-slate-950/80", !isLight);
+          eqBox.classList.toggle("border-slate-800", !isLight);
+          eqBox.classList.toggle("bg-slate-100", isLight);
+          eqBox.classList.toggle("border-slate-200", isLight);
+        }
+
+        if (canvasFrame) {
+          canvasFrame.classList.toggle("bg-slate-950", !isLight);
+          canvasFrame.classList.toggle("border-slate-800", !isLight);
+          canvasFrame.classList.toggle("bg-slate-50", isLight);
+          canvasFrame.classList.toggle("border-slate-300", isLight);
+        }
+
+        if (legendText) {
+          legendText.classList.toggle("text-slate-300", !isLight);
+          legendText.classList.toggle("text-slate-700", isLight);
+        }
+
+        elements.themeIcon.textContent = isLight ? "🌙" : "☀️";
+        elements.themeLabel.textContent = isLight ? "Tema Scuro" : "Tema Chiaro";
+
+        drawGraph();
+      }
+
+      /**
+       * Registra tutti gli event listener dell'applicazione.
+       */
+      function bindEvents() {
+        // Input numerici e slider
+        elements.inputA.addEventListener("input", (e) => updateCoeff("a", e.target.value));
+        elements.inputB.addEventListener("input", (e) => updateCoeff("b", e.target.value));
+        elements.inputC.addEventListener("input", (e) => updateCoeff("c", e.target.value));
+
+        elements.sliderA.addEventListener("input", (e) => updateCoeff("a", e.target.value));
+        elements.sliderB.addEventListener("input", (e) => updateCoeff("b", e.target.value));
+        elements.sliderC.addEventListener("input", (e) => updateCoeff("c", e.target.value));
+
+        // Checkbox soluzioni complesse quando Delta < 0
+        elements.showComplexCheckbox.addEventListener("change", (e) => {
+          state.showComplex = Boolean(e.target.checked);
+          renderAll();
+          if (state.a !== 0 && state.b * state.b - 4 * state.a * state.c < 0) {
+            showToast(
+              state.showComplex
+                ? "Visualizzazione soluzioni complesse (ℂ) attivata."
+                : "Visualizzazione soluzioni complesse nascosta (nessuna soluzione reale).",
+              "info"
+            );
+          }
+        });
+
+        // Preset rapidi
+        elements.presetButtons.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-preset");
+            const preset = PRESETS[key];
+            if (!preset) return;
+            state.a = preset.a;
+            state.b = preset.b;
+            state.c = preset.c;
+            if (key === "complex") {
+              state.showComplex = true;
+            }
+            syncInputsFromState();
+            state.graph.centerX = 0;
+            state.graph.centerY = 0;
+            renderAll();
+            showToast(`Caricato esempio: ${buildCanonicalEquation(preset.a, preset.b, preset.c)}`, "success");
+          });
+        });
+
+        // Reset
+        elements.resetBtn.addEventListener("click", () => {
+          state.a = 1;
+          state.b = -5;
+          state.c = 6;
+          state.showComplex = true;
+          state.graph.centerX = 0;
+          state.graph.centerY = 0;
+          state.graph.scale = 36;
+          syncInputsFromState();
+          renderAll();
+          showToast("Parametri ripristinati ai valori predefiniti.", "info");
+        });
+
+        // Tema chiaro/scuro
+        elements.themeToggleBtn.addEventListener("click", () => {
+          state.isLightTheme = !state.isLightTheme;
+          applyTheme();
+        });
+
+        // Copia riepilogo tramite execCommand per compatibilità iframe
+        elements.copySummaryBtn.addEventListener("click", () => {
+          try {
+            const tempTextArea = document.createElement("textarea");
+            tempTextArea.value = state.latestSummaryText;
+            tempTextArea.setAttribute("readonly", "");
+            tempTextArea.style.position = "fixed";
+            tempTextArea.style.left = "-9999px";
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            const ok = document.execCommand("copy");
+            document.body.removeChild(tempTextArea);
+
+            if (ok) {
+              elements.copyBtnText.textContent = "Copiato!";
+              showToast("Riepilogo completo copiato negli appunti.", "success");
+              setTimeout(() => {
+                elements.copyBtnText.textContent = "Copia Riepilogo";
+              }, 1800);
+            } else {
+              showToast("Impossibile copiare automaticamente in questo contesto.", "warning");
+            }
+          } catch (err) {
+            showToast("Errore durante la copia negli appunti.", "warning");
+          }
+        });
+
+        // Controlli zoom e centratura grafico
+        elements.zoomInBtn.addEventListener("click", () => {
+          state.graph.scale = Math.min(220, cleanNumber(state.graph.scale * 1.25));
+          drawGraph();
+        });
+
+        elements.zoomOutBtn.addEventListener("click", () => {
+          state.graph.scale = Math.max(10, cleanNumber(state.graph.scale / 1.25));
+          drawGraph();
+        });
+
+        elements.centerGraphBtn.addEventListener("click", () => {
+          const data = state.graph.lastAnalysis;
+          if (data && data.mode === "quadratic" && data.vertex) {
+            state.graph.centerX = data.vertex.x;
+            state.graph.centerY = data.vertex.y;
+          } else {
+            state.graph.centerX = 0;
+            state.graph.centerY = 0;
+          }
+          drawGraph();
+        });
+
+        // Rotella per zoom sul canvas
+        elements.canvas.addEventListener(
+          "wheel",
+          (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+            state.graph.scale = Math.max(10, Math.min(220, cleanNumber(state.graph.scale * factor)));
+            drawGraph();
+          },
+          { passive: false }
+        );
+
+        // Pan con mouse
+        elements.canvas.addEventListener("mousedown", (e) => {
+          state.graph.isDragging = true;
+          state.graph.lastPointerX = e.clientX;
+          state.graph.lastPointerY = e.clientY;
+        });
+
+        window.addEventListener("mousemove", (e) => {
+          if (!state.graph.isDragging) return;
+          const dx = e.clientX - state.graph.lastPointerX;
+          const dy = e.clientY - state.graph.lastPointerY;
+          state.graph.lastPointerX = e.clientX;
+          state.graph.lastPointerY = e.clientY;
+
+          state.graph.centerX -= dx / state.graph.scale;
+          state.graph.centerY += dy / state.graph.scale;
+          drawGraph();
+        });
+
+        window.addEventListener("mouseup", () => {
+          state.graph.isDragging = false;
+        });
+
+        // Pan con touch su dispositivi mobili
+        elements.canvas.addEventListener(
+          "touchstart",
+          (e) => {
+            if (e.touches.length === 1) {
+              state.graph.isDragging = true;
+              state.graph.lastPointerX = e.touches[0].clientX;
+              state.graph.lastPointerY = e.touches[0].clientY;
+            }
+          },
+          { passive: true }
+        );
+
+        elements.canvas.addEventListener(
+          "touchmove",
+          (e) => {
+            if (!state.graph.isDragging || e.touches.length !== 1) return;
+            const touch = e.touches[0];
+            const dx = touch.clientX - state.graph.lastPointerX;
+            const dy = touch.clientY - state.graph.lastPointerY;
+            state.graph.lastPointerX = touch.clientX;
+            state.graph.lastPointerY = touch.clientY;
+
+            state.graph.centerX -= dx / state.graph.scale;
+            state.graph.centerY += dy / state.graph.scale;
+            drawGraph();
+          },
+          { passive: true }
+        );
+
+        elements.canvas.addEventListener("touchend", () => {
+          state.graph.isDragging = false;
+        });
+
+        // Ridimensionamento finestra
+        window.addEventListener("resize", () => {
+          drawGraph();
+        });
+      }
+
+      // Avvio iniziale
+      window.addEventListener("DOMContentLoaded", () => {
+        syncInputsFromState();
+        bindEvents();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
